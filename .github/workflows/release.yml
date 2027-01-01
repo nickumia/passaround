@@ -1,54 +1,122 @@
-# Push a tag like v0.2.0 (matching package.json's version), or make that
-# release on GitHub's Releases page, and this attaches the files a site needs:
-#   passaround-web-<v>.tar.gz   web/ and build.mjs (the pages, unbuilt)
-#   passaround-api-<v>.zip      the lambda's code
-#   passaround-deps-<v>.zip     its pinned packages, as a Lambda layer
-#   SHA256SUMS                  checksums for the three
-# Terraform can also use the module straight from the tag:
-#   source = "git::https://github.com/nickumia/passaround.git//infra?ref=v0.2.0"
+# Every change that lands on main becomes a release, once the tests pass on
+# it, and world gets a PR offering the new version.
+#
+#   1. Picks the version: package.json's version if no tag has it yet (raise
+#      it there to jump to a new minor or major), else the last tag's patch
+#      number plus one. A commit that already has a tag is skipped.
+#   2. Tags the commit and publishes a GitHub release with:
+#        passaround-web-<v>.tar.gz   web/ and build.mjs (the pages, unbuilt)
+#        passaround-api-<v>.zip      the lambda's code
+#        passaround-deps-<v>.zip     its pinned packages, as a Lambda layer
+#        SHA256SUMS                  checksums for the three
+#   3. Opens a PR in nickumia/world moving its pin (package.json, its lock,
+#      the Terraform module ref and the layer's requirements) to the new tag.
+#      Needs the WORLD_PR_TOKEN secret; without it this step says so and
+#      skips, and the release still goes out.
+#
+# Pushing a tag by hand (or making a release on the Releases page) also runs
+# steps 2 and 3 for that tag.
 name: release
 
 on:
+  workflow_run:
+    workflows: [test]
+    types: [completed]
+    branches: [main]
   push:
     tags: ["v*"]
 
 permissions:
   contents: write
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
   release:
+    # Only after the tests passed on a push to main (not on a PR), or for a tag.
+    if: >-
+      github.event_name == 'push' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.ref }}
+          fetch-depth: 0
+
+      - name: Pick the version
+        id: v
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            tag=$GITHUB_REF_NAME
+          else
+            if git tag --points-at HEAD | grep -q '^v'; then
+              echo "This commit is already released as $(git tag --points-at HEAD | grep '^v' | head -1)."
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            floor=$(jq -r .version package.json)
+            last=$(git tag -l 'v[0-9]*' --sort=-v:refname | head -1)
+            if [ -z "$last" ] || ! git rev-parse -q --verify "refs/tags/v$floor" >/dev/null; then
+              tag="v$floor"
+            else
+              IFS=. read -r major minor patch <<< "${last#v}"
+              tag="v$major.$minor.$((patch + 1))"
+            fi
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+          echo "Releasing $tag"
+
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: steps.v.outputs.skip != 'true'
         with:
           python-version: "3.12"
-      - name: Tag matches package.json
-        run: |
-          v=$(python -c "import json; print(json.load(open('package.json'))['version'])")
-          test "v$v" = "$GITHUB_REF_NAME" || { echo "package.json says $v, tag is $GITHUB_REF_NAME"; exit 1; }
-      - name: Test
-        run: |
-          python -m pip install --require-hashes -r api/requirements.lock
-          python -m pip install boto3
-          python -m unittest discover -s api -p 'test_*.py'
+
       - name: Package
+        if: steps.v.outputs.skip != 'true'
+        env:
+          V: ${{ steps.v.outputs.version }}
         run: |
-          v=${GITHUB_REF_NAME#v}
           mkdir -p out
-          tar -czf "out/passaround-web-$v.tar.gz" web build.mjs package.json LICENSE README.md
-          (cd api && zip -q -X "../out/passaround-api-$v.zip" passaround.py)
+          tar -czf "out/passaround-web-$V.tar.gz" web build.mjs package.json LICENSE README.md
+          (cd api && zip -q -X "../out/passaround-api-$V.zip" passaround.py)
           bash api/build_layer.sh build/layer
-          (cd build/layer && find . -exec touch -d '2000-01-01T00:00:00Z' {} + && zip -q -X -r "../../out/passaround-deps-$v.zip" .)
+          (cd build/layer && find . -exec touch -d '2000-01-01T00:00:00Z' {} + && zip -q -X -r "../../out/passaround-deps-$V.zip" .)
           (cd out && sha256sum * > SHA256SUMS)
+
+      - name: Tag
+        if: steps.v.outputs.skip != 'true' && github.event_name == 'workflow_run'
+        env:
+          TAG: ${{ steps.v.outputs.tag }}
+        run: |
+          git tag "$TAG"
+          git push origin "refs/tags/$TAG"
+
+      # A release made on the Releases page makes the tag too, and the tag
+      # runs this: then the files go onto that release.
       - name: Publish
+        if: steps.v.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        # A release made on GitHub's Releases page makes the tag too, and
-        # the tag runs this: then the files go onto that release.
+          TAG: ${{ steps.v.outputs.tag }}
         run: |
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" out/* --clobber
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" out/* --clobber
           else
-            gh release create "$GITHUB_REF_NAME" out/* --title "$GITHUB_REF_NAME" --generate-notes --verify-tag
+            gh release create "$TAG" out/* --title "$TAG" --generate-notes --verify-tag
           fi
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.v.outputs.skip != 'true'
+        with:
+          node-version: 22
+
+      - name: Offer it to world
+        if: steps.v.outputs.skip != 'true'
+        env:
+          WORLD_PR_TOKEN: ${{ secrets.WORLD_PR_TOKEN }}
+          TAG: ${{ steps.v.outputs.tag }}
+        run: bash scripts/offer-to-world.sh

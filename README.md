@@ -42,6 +42,10 @@ A talk's link ends in five random characters, so nobody can guess one. Each list
 
 A site with its own header and sign-in can skip `build.mjs`. It fills in the `{{…}}` values in `web/` itself, and gives the manager page `window.authFetch`. Pin a release, for example `"passaround": "github:nickumia/passaround#v0.1.0"` in `package.json`, and use the module from the same tag: `source = "git::https://github.com/nickumia/passaround.git//infra?ref=v0.1.0"`. The module's `names` and `session` settings let an existing setup keep the names it already has.
 
+## Releases
+
+Every change that lands on `main` becomes a release once its tests pass (`.github/workflows/release.yml`). To jump to a new minor or major version, raise the version in `package.json`.
+
 ## License
 
 MIT, © nickumia. Fork it, change it, run it.
