@@ -140,17 +140,17 @@ class HostsTest(unittest.TestCase):
         eq._verified_tokens.clear()
         eq._members.clear()
         self.db = FakeDb()
-        self.db.users = {'sam@example.com': {'tools': ['other-tool', 'passaround']},
+        self.db.users = {'isabella@example.com': {'tools': ['other-tool', 'passaround']},
                          'pat@example.com': {'tools': ['other-tool']},
                          'off@example.com': {'tools': ['passaround'], 'disabled': True}}
-        self.db.talks = {'old-talk': talk_item('old-talk'), 'sams-talk': talk_item('sams-talk', 's-1'),
+        self.db.talks = {'old-talk': talk_item('old-talk'), 'isabellas-talk': talk_item('isabellas-talk', 's-1'),
                          'owners-new': talk_item('owners-new', 'o-1')}
-        self.db.signups = {'sams-talk': ['a@example.org'], 'old-talk': ['b@example.org']}
-        ids = {'owner@example.com': 'o-1', 'sam@example.com': 's-1', 'pat@example.com': 'p-1',
-               'off@example.com': 'f-1', 'who@example.com': 'w-1', 'sam-other': 's-2'}
+        self.db.signups = {'isabellas-talk': ['a@example.org'], 'old-talk': ['b@example.org']}
+        ids = {'owner@example.com': 'o-1', 'isabella@example.com': 's-1', 'pat@example.com': 'p-1',
+               'off@example.com': 'f-1', 'who@example.com': 'w-1', 'isabella-other': 's-2'}
 
         def verify(tok):
-            email = 'sam@example.com' if tok == 'sam-other' else tok
+            email = 'isabella@example.com' if tok == 'isabella-other' else tok
             return {'email': email, 'sub': ids[tok], 'exp': 4102444800, 'iat': 1000}
         mock.patch.object(eq, 'verify_google_token', side_effect=verify).start()
         real = eq.DynamoStore.__new__(eq.DynamoStore)
@@ -174,31 +174,31 @@ class HostsTest(unittest.TestCase):
 
     def test_hosts_and_the_public_form_count_and_being_refused_does_not(self):
         eq._last_use_saved.clear()
-        for who in ('sam@example.com', 'pat@example.com', 'off@example.com', 'owner@example.com'):
+        for who in ('isabella@example.com', 'pat@example.com', 'off@example.com', 'owner@example.com'):
             self.call(who)
-        self.assertEqual(self.db.calls, ['tool:passaround', 'sam@example.com', 'tool:passaround', 'owner@example.com'])
-        eq.lambda_handler({'rawPath': '/signup', 'requestContext': {'http': {'method': 'GET'}}, 'queryStringParameters': {'t': 'sams-talk'}}, None)
+        self.assertEqual(self.db.calls, ['tool:passaround', 'isabella@example.com', 'tool:passaround', 'owner@example.com'])
+        eq.lambda_handler({'rawPath': '/signup', 'requestContext': {'http': {'method': 'GET'}}, 'queryStringParameters': {'t': 'isabellas-talk'}}, None)
         self.assertEqual(self.db.calls[4:], ['tool:passaround'])   # nobody's name with it
 
     def test_each_host_lists_only_their_own(self):
         self.assertEqual(self.slugs('owner@example.com'), ['old-talk', 'owners-new'])   # + talks from before hosts
-        self.assertEqual(self.slugs('sam@example.com'), ['sams-talk'])
+        self.assertEqual(self.slugs('isabella@example.com'), ['isabellas-talk'])
 
     def test_someone_elses_talk_is_not_found(self):
-        for who, slug in (('sam@example.com', 'old-talk'), ('sam@example.com', 'owners-new'),
-                          ('owner@example.com', 'sams-talk')):
+        for who, slug in (('isabella@example.com', 'old-talk'), ('isabella@example.com', 'owners-new'),
+                          ('owner@example.com', 'isabellas-talk')):
             self.assertEqual(self.call(who, params={'t': slug})[0], 404)
             self.assertEqual(self.call(who, 'POST', body={'action': 'update', 't': slug, 'open': False})[0], 404)
             self.assertEqual(self.call(who, 'POST', body={'action': 'delete', 't': slug})[0], 404)
-        self.assertIn('sams-talk', self.db.talks)
-        self.assertEqual(self.db.signups['sams-talk'], ['a@example.org'])
+        self.assertIn('isabellas-talk', self.db.talks)
+        self.assertEqual(self.db.signups['isabellas-talk'], ['a@example.org'])
 
     def test_host_sees_their_signups(self):
-        status, body = self.call('sam@example.com', params={'t': 'sams-talk'})
+        status, body = self.call('isabella@example.com', params={'t': 'isabellas-talk'})
         self.assertEqual((status, [r['email'] for r in body['signups']]), (200, ['a@example.org']))
 
     def test_new_talk_belongs_to_its_creator(self):
-        status, body = self.call('sam@example.com', 'POST', body={'action': 'create', 'title': 'Hello'})
+        status, body = self.call('isabella@example.com', 'POST', body={'action': 'create', 'title': 'Hello'})
         self.assertEqual(status, 200)
         self.assertEqual(self.db.talks[body['talk']['slug']]['host'], {'S': 's-1'})
         self.assertNotIn(body['talk']['slug'], self.slugs('owner@example.com'))
@@ -221,7 +221,7 @@ class HostsTest(unittest.TestCase):
             ticket = eq.make_ticket(slug, int(time.time()))
             return is_open, call('POST', body={'t': slug, 'email': email, 'ticket': ticket})[0], add.called
 
-    def logo(self, who, image, slug='sams-talk'):
+    def logo(self, who, image, slug='isabellas-talk'):
         image = base64.b64encode(image).decode() if isinstance(image, bytes) else image
         return self.call(who, 'POST', body={'action': 'logo', 't': slug, 'image': image})
 
@@ -232,23 +232,23 @@ class HostsTest(unittest.TestCase):
         return json.loads(res['body'])
 
     def test_logo_shows_on_the_form_and_comes_off(self):
-        self.assertNotIn('logo', self.form('sams-talk'))
+        self.assertNotIn('logo', self.form('isabellas-talk'))
         for head, kind in ((b'\x89PNG\r\n\x1a\n', 'png'), (b'\xff\xd8\xff', 'jpeg'), (b'RIFF1234WEBP', 'webp')):
-            status, body = self.logo('sam@example.com', head + b'...')
+            status, body = self.logo('isabella@example.com', head + b'...')
             self.assertEqual((status, body['logo'].split(';')[0]), (200, f'data:image/{kind}'))
-            self.assertEqual(self.form('sams-talk')['logo'], body['logo'])
-        self.assertEqual(self.call('sam@example.com', params={'t': 'sams-talk'})[1]['logo'], body['logo'])
-        self.assertEqual(self.call('sam@example.com', params={'export': '1'})[1]['talks'][0]['logo'], body['logo'])
-        self.assertEqual(self.logo('sam@example.com', '')[0], 200)
-        self.assertNotIn('logo', self.form('sams-talk'))
+            self.assertEqual(self.form('isabellas-talk')['logo'], body['logo'])
+        self.assertEqual(self.call('isabella@example.com', params={'t': 'isabellas-talk'})[1]['logo'], body['logo'])
+        self.assertEqual(self.call('isabella@example.com', params={'export': '1'})[1]['talks'][0]['logo'], body['logo'])
+        self.assertEqual(self.logo('isabella@example.com', '')[0], 200)
+        self.assertNotIn('logo', self.form('isabellas-talk'))
 
     def test_logo_refusals(self):
         png = b'\x89PNG\r\n\x1a\n'
-        self.assertEqual(self.logo('sam@example.com', png + bytes(eq.MAX_LOGO_BYTES - len(png)))[0], 200)   # the most
+        self.assertEqual(self.logo('isabella@example.com', png + bytes(eq.MAX_LOGO_BYTES - len(png)))[0], 200)   # the most
         self.db.logos.clear()
         for bad in (png + bytes(eq.MAX_LOGO_BYTES), b'<svg onload="x()"/>', b'GIF89a', 'not base64!', 7, ['x']):
-            self.assertEqual(self.logo('sam@example.com', bad)[0], 400)
-        self.assertEqual(self.logo('sam@example.com', png, 'old-talk')[0], 404)    # someone else's talk
+            self.assertEqual(self.logo('isabella@example.com', bad)[0], 400)
+        self.assertEqual(self.logo('isabella@example.com', png, 'old-talk')[0], 404)    # someone else's talk
         self.assertEqual(self.logo('pat@example.com', png)[0], 403)
         self.assertEqual(self.db.logos, {})
 
@@ -262,69 +262,69 @@ class HostsTest(unittest.TestCase):
             eq._stored.clear()
             ssm.get_parameter.side_effect = OSError
             res = eq.lambda_handler({'rawPath': '/signup', 'requestContext': {'http': {'method': 'GET'}},
-                                     'queryStringParameters': {'t': 'sams-talk'}}, None)
+                                     'queryStringParameters': {'t': 'isabellas-talk'}}, None)
             self.assertEqual(res['statusCode'], 500)
 
     def test_the_form_works_when_the_logo_cannot_be_read(self):
         with mock.patch.object(eq.store, 'get_logo', side_effect=RuntimeError, create=True):
-            self.assertTrue(self.form('sams-talk')['open'])
+            self.assertTrue(self.form('isabellas-talk')['open'])
 
     def test_deleting_takes_the_logo_too(self):
         png = b'\x89PNG\r\n\x1a\n'
-        self.logo('sam@example.com', png)
-        self.call('sam@example.com', 'POST', body={'action': 'delete', 't': 'sams-talk'})
+        self.logo('isabella@example.com', png)
+        self.call('isabella@example.com', 'POST', body={'action': 'delete', 't': 'isabellas-talk'})
         self.assertEqual(self.db.logos, {})
 
     def test_export_is_only_their_own_talks_with_their_lists(self):
-        status, body = self.call('sam@example.com', params={'export': '1'})
+        status, body = self.call('isabella@example.com', params={'export': '1'})
         self.assertEqual((status, [(t['slug'], [s['email'] for s in t['signups']]) for t in body['talks']]),
-                         (200, [('sams-talk', ['a@example.org'])]))
+                         (200, [('isabellas-talk', ['a@example.org'])]))
 
     def test_delete_all_needs_confirming_and_leaves_others_alone(self):
-        self.assertEqual(self.call('sam@example.com', 'POST', body={'action': 'delete_all_data'})[0], 400)
-        self.assertIn('sams-talk', self.db.talks)
-        self.assertEqual(self.call('sam@example.com', 'POST', body={'action': 'delete_all_data', 'confirm': 'delete'})[0], 200)
+        self.assertEqual(self.call('isabella@example.com', 'POST', body={'action': 'delete_all_data'})[0], 400)
+        self.assertIn('isabellas-talk', self.db.talks)
+        self.assertEqual(self.call('isabella@example.com', 'POST', body={'action': 'delete_all_data', 'confirm': 'delete'})[0], 200)
         self.assertEqual(sorted(self.db.talks), ['old-talk', 'owners-new'])
-        self.assertEqual(self.db.signups, {'sams-talk': [], 'old-talk': ['b@example.org']})
+        self.assertEqual(self.db.signups, {'isabellas-talk': [], 'old-talk': ['b@example.org']})
 
     def test_after_access_ends_only_download_and_delete_are_open(self):
-        self.call('sam@example.com')
-        self.db.users['sam@example.com']['tools'] = ['other-tool']
+        self.call('isabella@example.com')
+        self.db.users['isabella@example.com']['tools'] = ['other-tool']
         eq._members.clear()
-        status, body = self.call('sam@example.com')
+        status, body = self.call('isabella@example.com')
         self.assertEqual((status, body['no_access'], body['can_export'], body['can_delete']), (403, True, True, True))
-        for body in ({'action': 'create', 'title': 'More'}, {'action': 'update', 't': 'sams-talk', 'days': 9},
-                     {'action': 'delete', 't': 'sams-talk'}):
-            self.assertEqual(self.call('sam@example.com', 'POST', body=body)[0], 403)
-        self.assertEqual(self.call('sam@example.com', params={'t': 'sams-talk'})[0], 403)
-        self.assertEqual(self.call('sam@example.com', params={'export': '1'})[1]['talks'][0]['slug'], 'sams-talk')
-        self.assertEqual(self.call('sam@example.com', 'POST', body={'action': 'delete_all_data', 'confirm': 'delete'})[0], 200)
-        self.assertNotIn('sams-talk', self.db.talks)
-        self.assertEqual(self.call('sam@example.com', params={'export': '1'})[0], 404)
+        for body in ({'action': 'create', 'title': 'More'}, {'action': 'update', 't': 'isabellas-talk', 'days': 9},
+                     {'action': 'delete', 't': 'isabellas-talk'}):
+            self.assertEqual(self.call('isabella@example.com', 'POST', body=body)[0], 403)
+        self.assertEqual(self.call('isabella@example.com', params={'t': 'isabellas-talk'})[0], 403)
+        self.assertEqual(self.call('isabella@example.com', params={'export': '1'})[1]['talks'][0]['slug'], 'isabellas-talk')
+        self.assertEqual(self.call('isabella@example.com', 'POST', body={'action': 'delete_all_data', 'confirm': 'delete'})[0], 200)
+        self.assertNotIn('isabellas-talk', self.db.talks)
+        self.assertEqual(self.call('isabella@example.com', params={'export': '1'})[0], 404)
         self.assertEqual(self.call('off@example.com', params={'export': '1'})[0], 403)   # disabled: nothing
 
     def test_sign_ups_stop_when_the_hosts_access_ends(self):
-        self.assertEqual(self.signup('sams-talk'), (True, 200, True))     # no host_email yet: as before
-        self.call('sam@example.com')                                      # opening the tool fills it in
-        self.assertEqual(self.db.talks['sams-talk']['host_email'], {'S': 'sam@example.com'})
-        self.assertEqual(self.signup('sams-talk'), (True, 200, True))
+        self.assertEqual(self.signup('isabellas-talk'), (True, 200, True))     # no host_email yet: as before
+        self.call('isabella@example.com')                                      # opening the tool fills it in
+        self.assertEqual(self.db.talks['isabellas-talk']['host_email'], {'S': 'isabella@example.com'})
+        self.assertEqual(self.signup('isabellas-talk'), (True, 200, True))
         for change in ({'tools': ['other-tool']}, {'disabled': True}):
-            with mock.patch.dict(self.db.users['sam@example.com'], change):
+            with mock.patch.dict(self.db.users['isabella@example.com'], change):
                 eq._members.clear()
-                self.assertEqual(self.signup('sams-talk'), (False, 410, False))
+                self.assertEqual(self.signup('isabellas-talk'), (False, 410, False))
         eq._members.clear()
-        self.assertEqual(self.signup('sams-talk'), (True, 200, True))     # access is back
+        self.assertEqual(self.signup('isabellas-talk'), (True, 200, True))     # access is back
         self.call('owner@example.com')
         self.assertEqual(self.signup('owners-new'), (True, 200, True))    # owners need no invite
 
     def test_account_binding_and_signout(self):
-        self.call('sam@example.com')
-        self.assertEqual(self.db.users['sam@example.com']['sub'], 's-1')
+        self.call('isabella@example.com')
+        self.assertEqual(self.db.users['isabella@example.com']['sub'], 's-1')
         eq._members.clear()
-        self.assertEqual(self.call('sam-other')[0], 403)                       # same email, other Google account
-        self.db.users['sam@example.com']['tokens_after'] = 2000                # manage_users.py signout
+        self.assertEqual(self.call('isabella-other')[0], 403)                       # same email, other Google account
+        self.db.users['isabella@example.com']['tokens_after'] = 2000                # manage_users.py signout
         eq._members.clear()
-        status, body = self.call('sam@example.com')
+        status, body = self.call('isabella@example.com')
         self.assertEqual((status, body.get('signed_out')), (401, True))
 
 
@@ -349,7 +349,7 @@ class SessionTest(HostsTest):
 
     def test_a_host_gets_a_session_and_can_use_it(self):
         now = int(time.time())
-        eq.verify_google_token.side_effect = lambda t: {'email': 'sam@example.com', 'sub': 's-1', 'name': 'Sam',
+        eq.verify_google_token.side_effect = lambda t: {'email': 'isabella@example.com', 'sub': 's-1', 'name': 'Isabella',
                                                         'exp': now + 3600, 'iat': now}
         res = self.raw('google-token')
         tok = res['headers'][eq.SESSION_HEADER]
@@ -357,16 +357,16 @@ class SessionTest(HostsTest):
         self.assertEqual(self.raw(tok)['statusCode'], 200)
 
     def test_one_from_the_tools_works_here(self):
-        self.assertEqual(self.raw(self.session('sam@example.com', 's-1'))['statusCode'], 200)
+        self.assertEqual(self.raw(self.session('isabella@example.com', 's-1'))['statusCode'], 200)
 
     def test_refused_and_revoked_the_same_as_before(self):
         res = self.raw(self.session('pat@example.com', 'p-1'))   # invited, but not to talks
         self.assertEqual(res['statusCode'], 403)
         self.assertNotIn(eq.SESSION_HEADER, res['headers'])
         self.assertEqual(self.raw(self.session('off@example.com', 'f-1'))['statusCode'], 403)
-        self.db.users['sam@example.com'].update(sub='s-1', tokens_after=int(time.time()) - 60)
+        self.db.users['isabella@example.com'].update(sub='s-1', tokens_after=int(time.time()) - 60)
         now = int(time.time())
-        res = self.raw(self.session('sam@example.com', 's-1', iat=now, auth_time=now - 86400))
+        res = self.raw(self.session('isabella@example.com', 's-1', iat=now, auth_time=now - 86400))
         self.assertEqual((res['statusCode'], json.loads(res['body']).get('signed_out')), (401, True))
 
     def test_forged_is_401(self):
