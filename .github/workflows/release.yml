@@ -11,7 +11,7 @@
 #        SHA256SUMS                  checksums for the three
 #   3. Opens a PR in nickumia/world moving its pin (package.json, its lock,
 #      the Terraform module ref and the layer's requirements) to the new tag.
-#      Needs the WORLD_PR_TOKEN secret; without it this step says so and
+#      Needs the PASSAROUND_SYNC_TOKEN secret; without it this step says so and
 #      skips, and the release still goes out.
 #
 # Pushing a tag by hand (or making a release on the Releases page) also runs
@@ -117,6 +117,6 @@ jobs:
       - name: Offer it to world
         if: steps.v.outputs.skip != 'true'
         env:
-          WORLD_PR_TOKEN: ${{ secrets.WORLD_PR_TOKEN }}
+          PASSAROUND_SYNC_TOKEN: ${{ secrets.PASSAROUND_SYNC_TOKEN }}
           TAG: ${{ steps.v.outputs.tag }}
         run: bash scripts/offer-to-world.sh

@@ -2,19 +2,19 @@
 # Opens a PR in nickumia/world that moves its Passaround pin to $TAG: the
 # package in package.json and its lock, the Terraform module ref, and the
 # layer's requirements. Run by .github/workflows/release.yml from the repo
-# root. Needs WORLD_PR_TOKEN (contents and pull requests, write, on world);
+# root. Needs PASSAROUND_SYNC_TOKEN (contents and pull requests, write, on world);
 # without it, it says so and does nothing.
 set -euo pipefail
 : "${TAG:?set TAG, e.g. v0.1.1}"
-if [ -z "${WORLD_PR_TOKEN:-}" ]; then
-  echo "::notice::No WORLD_PR_TOKEN secret yet, so no PR into world for $TAG. The release went out."
+if [ -z "${PASSAROUND_SYNC_TOKEN:-}" ]; then
+  echo "::notice::No PASSAROUND_SYNC_TOKEN secret yet, so no PR into world for $TAG. The release went out."
   exit 0
 fi
 
 here=$(pwd)
 branch="passaround/$TAG"
 work=$(mktemp -d)
-git clone --quiet --depth 1 "https://x-access-token:${WORLD_PR_TOKEN}@github.com/nickumia/world.git" "$work/world"
+git clone --quiet --depth 1 "https://x-access-token:${PASSAROUND_SYNC_TOKEN}@github.com/nickumia/world.git" "$work/world"
 cd "$work/world"
 
 if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
@@ -51,7 +51,7 @@ Passaround $TAG: https://github.com/nickumia/passaround/releases/tag/$TAG
 Co-authored-by: nickumia <10157100+nickumia@users.noreply.github.com>"
 git push --quiet origin "$branch"
 
-GH_TOKEN="$WORLD_PR_TOKEN" gh pr create --repo nickumia/world --base main --head "$branch" \
+GH_TOKEN="$PASSAROUND_SYNC_TOKEN" gh pr create --repo nickumia/world --base main --head "$branch" \
   --title "chore(passaround): update to $TAG" \
   --body "Passaround has a new release, [$TAG](https://github.com/nickumia/passaround/releases/tag/$TAG). This moves world's pin to it: \`package.json\` and its lock, the Terraform module ref in \`infra/passaround/main.tf\`, and the layer's requirements.
 
