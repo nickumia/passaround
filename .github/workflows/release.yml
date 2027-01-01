@@ -1,5 +1,5 @@
-# Push a tag like v0.2.0 (matching package.json's version) and this makes a
-# GitHub release with the files a site needs:
+# Push a tag like v0.2.0 (matching package.json's version), or make that
+# release on GitHub's Releases page, and this attaches the files a site needs:
 #   passaround-web-<v>.tar.gz   web/ and build.mjs (the pages, unbuilt)
 #   passaround-api-<v>.zip      the lambda's code
 #   passaround-deps-<v>.zip     its pinned packages, as a Lambda layer
@@ -44,4 +44,11 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" out/* --title "$GITHUB_REF_NAME" --generate-notes --verify-tag
+        # A release made on GitHub's Releases page makes the tag too, and
+        # the tag runs this: then the files go onto that release.
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" out/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" out/* --title "$GITHUB_REF_NAME" --generate-notes --verify-tag
+          fi
