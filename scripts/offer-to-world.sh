@@ -23,14 +23,16 @@ if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
 fi
 git checkout --quiet -b "$branch"
 
-# The pages: package.json and its lock.
+# The pages: package.json and its lock. Naming the package makes npm fetch
+# the tag again; a bare install keeps the old commit when the version matches.
+npm install --package-lock-only --ignore-scripts --no-audit --no-fund --loglevel=error \
+  "passaround@github:nickumia/passaround#$TAG"
+# npm rewrites package.json; put world's one-line "engines" back.
 node -e '
-  const fs = require("fs"), p = JSON.parse(fs.readFileSync("package.json", "utf8"));
-  p.dependencies.passaround = "github:nickumia/passaround#" + process.argv[1];
-  let out = JSON.stringify(p, null, 2) + "\n";
-  out = out.replace(/"engines": \{\n\s+"node": "([^"]+)"\n\s+\}/, "\"engines\": { \"node\": \"$1\" }");
-  fs.writeFileSync("package.json", out);' "$TAG"
-npm install --package-lock-only --ignore-scripts --no-audit --no-fund --loglevel=error
+  const fs = require("fs");
+  const s = fs.readFileSync("package.json", "utf8")
+    .replace(/"engines": \{\n\s+"node": "([^"]+)"\n\s+\}/, "\"engines\": { \"node\": \"$1\" }");
+  fs.writeFileSync("package.json", s);'
 
 # The lambda: the module ref, and the layer's packages, kept to Passaround's.
 sed -i -E "s#(passaround\.git//infra\?ref=)[^\"]+#\1$TAG#" infra/passaround/main.tf
