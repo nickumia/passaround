@@ -1,0 +1,5 @@
+# The lambda's own packages, shipped as a Lambda layer (build_layer.sh;
+# boto3 comes with the runtime). Pinned: only a version change here publishes
+# a new layer. After editing, remake requirements.lock with scripts/lock.sh.
+pyjwt[crypto]==2.15.1
+cryptography==51.0.1

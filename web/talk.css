@@ -1,0 +1,45 @@
+/* Built for a phone in one hand at the end of a talk: everything fits on one
+   screen, in one typeface, with big targets. Inputs stay at 16px or more, or
+   iPhones zoom in on them. */
+.talk { max-width: 27rem; margin: 0 auto; padding: 1rem 1rem 0.5rem; }
+@media (min-width: 600px) { .talk { padding-top: 3.5rem; } }
+.talk p { font-family: inherit; margin: 0; }
+.talk-card { padding: 1.5rem 1.25rem 1.25rem; border: 1px solid var(--divider); border-radius: 16px; background: var(--card-bg); }
+@media (min-width: 600px) { .talk-card { padding: 2rem 2rem 1.5rem; } }
+
+.talk-head { text-align: center; }
+/* On white in dark mode too, so a dark logo with a see-through background shows. */
+.talk-logo { display: block; width: auto; height: auto; max-width: min(100%, 15rem); max-height: 5.5rem; margin: 0 auto 1rem; padding: 0.4rem; border-radius: 10px; background: #fff; }
+.talk-logo[hidden] { display: none; }
+.talk .talk-kicker { font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; text-align: center; color: var(--text-secondary); }
+.talk h1 { margin: 0.25rem 0 0; font-size: 1.5rem; line-height: 1.25; overflow-wrap: break-word; text-wrap: balance; }
+.talk .talk-sub { margin-top: 0.5rem; text-align: center; line-height: 1.45; }
+
+.talk form label { display: block; margin: 1rem 0 0.3rem; font-weight: 600; font-size: 0.9375rem; }
+.talk-optional { font-weight: 400; color: var(--text-secondary); }
+.talk form input {
+  width: 100%; min-height: 48px; padding: 0.6rem 0.8rem; font: inherit; font-size: 1.0625rem;
+  border: 1px solid var(--border-strong); border-radius: 10px; background: var(--page-bg); color: var(--text);
+}
+.talk form input::placeholder { color: var(--text-secondary); opacity: 0.75; }
+.talk form input:focus { outline: 2px solid var(--primary); border-color: var(--primary); }
+.talk form input[aria-invalid] { border-color: var(--danger); outline-color: var(--danger); }
+.talk-hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+#talk-submit {
+  width: 100%; min-height: 50px; margin-top: 1.25rem; font-size: 1.0625rem; font-weight: 700;
+  color: var(--on-primary); background: var(--primary); border: 0; border-radius: 10px;
+}
+#talk-submit:hover { background: var(--primary-hover); }
+#talk-submit:disabled { opacity: 0.6; cursor: wait; }
+
+.talk .talk-msg { margin-top: 0.75rem; font-weight: 600; text-align: center; }
+.talk .talk-msg:empty { display: none; }
+.talk-msg[data-kind="error"] { color: var(--danger); }
+.talk .talk-fine { margin-top: 0.75rem; font-size: 0.875rem; line-height: 1.45; text-align: center; color: var(--text-secondary); }
+
+.talk-done { margin-top: 1rem; text-align: center; outline: none; }
+.talk-done[hidden] { display: none; }
+.talk-done svg { width: 44px; height: 44px; padding: 8px; border-radius: 50%; background: color-mix(in srgb, var(--success) 15%, var(--card-bg)); fill: var(--success); }
+.talk-done h2 { margin: 0.6rem 0 0.25rem; font-size: 1.25rem; }
+.talk-done p { overflow-wrap: anywhere; text-align: center; }
+.talk-done button { min-height: 44px; margin-top: 0.5rem; padding: 0 0.75rem; border: 0; background: none; color: var(--primary); text-decoration: underline; }

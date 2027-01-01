@@ -1,0 +1,18 @@
+/* Colors for a standalone form page. A host site sets these on its own. */
+:root {
+  --page-bg: #fffdf8; --card-bg: #ffffff; --text: #231f1a; --text-secondary: #6b6358;
+  --divider: #ece6dc; --border-strong: #cfc5b5; --primary: #3a3f78; --primary-hover: #2c3060;
+  --on-primary: #ffffff; --danger: #a33a2a; --success: #2f7a3e;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page-bg: #17161a; --card-bg: #211f25; --text: #eeeae4; --text-secondary: #aaa39a;
+    --divider: #34313a; --border-strong: #4a4652; --primary: #9fa6e6; --primary-hover: #b6bcf0;
+    --on-primary: #17161a; --danger: #f08a78; --success: #7cc98a;
+  }
+}
+html { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--page-bg); color: var(--text); line-height: 1.5; }
+*, ::before, ::after { box-sizing: border-box; }
+button { font: inherit; cursor: pointer; }
+.talk-kicker, .talk-sub { margin: 0; }

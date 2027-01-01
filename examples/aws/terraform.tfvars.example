@@ -1,0 +1,11 @@
+# Copy to terraform.tfvars (gitignored) and fill in.
+
+# A Web OAuth client from Google Cloud. Add the manager page's site to its
+# authorized JavaScript origins.
+google_client_id = "000000000000-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.apps.googleusercontent.com"
+
+# Accounts that may host talks and read the lists.
+allowed_emails = ["you@example.com"]
+
+# Where the pages are served from (plus http://localhost:8080 to try it out).
+cors_origins = ["https://talks.example.com", "http://localhost:8080"]

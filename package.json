@@ -1,0 +1,18 @@
+{
+  "name": "passaround",
+  "version": "0.1.0",
+  "description": "A sign-up sheet for your talk: people leave an email, and you send them the materials.",
+  "license": "MIT",
+  "author": "nickumia",
+  "repository": { "type": "git", "url": "git+https://github.com/nickumia/passaround.git" },
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "files": ["web/", "api/passaround.py", "build.mjs"],
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "python3 -m unittest discover -s api -p 'test_*.py'"
+  },
+  "dependencies": {
+    "qrcode-generator": "2.0.4"
+  }
+}

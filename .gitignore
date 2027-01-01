@@ -1,0 +1,11 @@
+build/
+dist/
+node_modules/
+.passaround/
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+backend.tf
+__pycache__/

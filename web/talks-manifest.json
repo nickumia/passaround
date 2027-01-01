@@ -1,0 +1,37 @@
+{
+  "name": "Passaround",
+  "short_name": "Passaround",
+  "description": "A sign-up sheet for your talk: people leave an email, and you send them the materials.",
+  "id": "talks.html",
+  "start_url": "talks.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fffdf8",
+  "theme_color": "#f7f0e1",
+  "icons": [
+    {
+      "src": "icons/talks-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/talks-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/talks-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/talks.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
